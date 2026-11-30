@@ -1,0 +1,1 @@
+/usr/bin/c++  -fopenmp  -Wconversion -Wall -Wextra       -pedantic -Wundef -Wpointer-arith -Wno-long-long -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/2-stream.dir/link.d "CMakeFiles/2-stream.dir/2-stream.C.o" -o 2-stream  -Wl,-rpath,/home/liiing/feedback/uid56003/build/src ../src/libsoxr.so.0.1.2 -lm

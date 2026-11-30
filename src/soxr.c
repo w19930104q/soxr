@@ -88,6 +88,7 @@ struct soxr {
   size_t clips;
   unsigned long seed;
   int flushing;
+  double * ch_io_ratio;
 };
 
 
@@ -502,6 +503,7 @@ static void soxr_delete0(soxr_t p)
   free(p->resamplers);
   free(p->channel_ptrs);
   free(p->shared);
+  free(p->ch_io_ratio);
 
   memset(p, 0, sizeof(*p));
 }
@@ -533,7 +535,11 @@ static soxr_error_t initialise(soxr_t p)
   p->channel_ptrs = calloc(sizeof(*p->channel_ptrs), p->num_channels);
   p->shared = calloc(shared_size, 1);
   p->resamplers = calloc(sizeof(*p->resamplers), p->num_channels);
+  p->ch_io_ratio = calloc(sizeof(*p->ch_io_ratio), p->num_channels);
   if (!p->shared || !p->channel_ptrs || !p->resamplers)
+    return fatal_error(p, "malloc failed");
+
+  if (!p->ch_io_ratio)
     return fatal_error(p, "malloc failed");
 
   for (i = 0; i < p->num_channels; ++i) {
@@ -580,9 +586,35 @@ soxr_error_t soxr_set_io_ratio(soxr_t p, double io_ratio, size_t slew_len)
     return initialise(p);
   }
   if (p->control_block[8]) {
-    for (i = 0; !error && i < p->num_channels; ++i)
+    for (i = 0; !error && i < p->num_channels; ++i) {
       resampler_set_io_ratio(p->resamplers[i], io_ratio, slew_len);
+      if (p->ch_io_ratio)
+        p->ch_io_ratio[i] = io_ratio;
+    }
     return error;
+  }
+  return fabs(p->io_ratio - io_ratio) < 1e-15? 0 :
+    "varying O/I ratio is not supported with this quality level";
+}
+
+soxr_error_t soxr_set_io_ratio_ch(
+    soxr_t p, unsigned ch, double io_ratio, size_t slew_len)
+{
+  soxr_error_t error;
+  if (!p)                   return "invalid soxr_t pointer";
+  if ((error = p->error))   return error;
+  if (!p->num_channels)     return "must set # channels before O/I ratio";
+  if (ch >= p->num_channels) return "channel number out of range";
+  if (io_ratio <= 0)        return "I/O ratio out-of-range";
+  if (!p->channel_ptrs) {
+    p->io_ratio = io_ratio;
+    return initialise(p);
+  }
+  if (p->control_block[8]) {
+    resampler_set_io_ratio(p->resamplers[ch], io_ratio, slew_len);
+    if (p->ch_io_ratio)
+      p->ch_io_ratio[ch] = io_ratio;
+    return 0;
   }
   return fabs(p->io_ratio - io_ratio) < 1e-15? 0 :
     "varying O/I ratio is not supported with this quality level";
