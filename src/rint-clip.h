@@ -12,6 +12,9 @@
 #define COPY_SEED1 unsigned long seed1 = seed
 #define PASS_SEED1 , &seed1
 #define PASS_SEED  , &seed
+#define DITHER_BASE_SEED unsigned long base_seed = seed;
+#define DITHER_CHAN_SEED(j) seed = base_seed ^ ((unsigned long)((j) + 1) * 0x9E3779B9UL);
+#define DITHER_ADVANCE_SEED seed = 1664525UL * base_seed + 1013904223UL;
 #define FLOATD double
 
 #else
@@ -24,6 +27,9 @@
 #define COPY_SEED1
 #define PASS_SEED1
 #define PASS_SEED
+#define DITHER_BASE_SEED
+#define DITHER_CHAN_SEED(j)
+#define DITHER_ADVANCE_SEED
 #define FLOATD FLOATX
 
 #endif
@@ -100,9 +106,11 @@ static size_t LSX_RINT_CLIP_2(void * * dest0, FLOATX const * const * srcs,
   size_t i, clips = 0;
   RINT_T * dest = *dest0;
   COPY_SEED
+  DITHER_BASE_SEED
 #if defined FE_INVALID && defined FPU_RINT
 #define _ RINT(dest[stride * i], src[i] DITHERING); ++i
   for (j = 0; j < stride; ++j, ++dest) {
+    DITHER_CHAN_SEED(j)
     FLOATX const * const src = srcs[j];
     for (i = 0; i < (n & ~15u);) {
       COPY_SEED1;
@@ -121,6 +129,7 @@ static size_t LSX_RINT_CLIP_2(void * * dest0, FLOATX const * const * srcs,
   const double N = 1. + RINT_MAX;
   double d;
   for (j = 0; j < stride; ++j, ++dest) {
+    DITHER_CHAN_SEED(j)
     FLOATX const * const src = srcs[j];
     for (i = 0; i < (n & ~15u);) {
       DITHER_VARS;
@@ -132,6 +141,7 @@ static size_t LSX_RINT_CLIP_2(void * * dest0, FLOATX const * const * srcs,
     }
   }
 #endif
+  DITHER_ADVANCE_SEED
   SAVE_SEED;
   *dest0 = dest + stride * (n - 1);
   return clips;
@@ -147,6 +157,9 @@ static size_t LSX_RINT_CLIP_2(void * * dest0, FLOATX const * const * srcs,
 #undef SEED_ARG
 #undef DITHER_VARS
 #undef DITHERING
+#undef DITHER_ADVANCE_SEED
+#undef DITHER_CHAN_SEED
+#undef DITHER_BASE_SEED
 #undef DITHER
 
 #undef RINT_MAX

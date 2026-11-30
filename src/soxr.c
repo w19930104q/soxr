@@ -87,6 +87,7 @@ struct soxr {
   void * * channel_ptrs;
   size_t clips;
   unsigned long seed;
+  unsigned long * seeds;
   int flushing;
 };
 
@@ -428,7 +429,7 @@ soxr_t soxr_create(
     p->io_spec.scale *= datatype_full_scale[p->io_spec.otype & 3] /
                         datatype_full_scale[p->io_spec.itype & 3];
 
-    p->seed = (unsigned long)time(0) ^ (unsigned long)(size_t)p;
+    p->seed = 1UL;
 
 #if WITH_CR32 || WITH_CR32S || WITH_VR32
     if (0
@@ -501,6 +502,7 @@ static void soxr_delete0(soxr_t p)
   }
   free(p->resamplers);
   free(p->channel_ptrs);
+  free(p->seeds);
   free(p->shared);
 
   memset(p, 0, sizeof(*p));
@@ -531,9 +533,10 @@ static soxr_error_t initialise(soxr_t p)
 
   resampler_sizes(&shared_size, &channel_size);
   p->channel_ptrs = calloc(sizeof(*p->channel_ptrs), p->num_channels);
+  p->seeds = calloc(sizeof(*p->seeds), p->num_channels);
   p->shared = calloc(shared_size, 1);
   p->resamplers = calloc(sizeof(*p->resamplers), p->num_channels);
-  if (!p->shared || !p->channel_ptrs || !p->resamplers)
+  if (!p->shared || !p->channel_ptrs || !p->seeds || !p->resamplers)
     return fatal_error(p, "malloc failed");
 
   for (i = 0; i < p->num_channels; ++i) {
@@ -549,6 +552,7 @@ static soxr_error_t initialise(soxr_t p)
         p->io_spec.scale);
     if (error)
       return fatal_error(p, error);
+    p->seeds[i] = p->seed;
   }
   return 0;
 }
@@ -613,6 +617,12 @@ soxr_error_t soxr_clear(soxr_t p) /* TODO: this, properly. */
     memcpy(p->control_block, tmp.control_block, sizeof(p->control_block));
     p->deinterleave = tmp.deinterleave;
     p->interleave = tmp.interleave;
+    p->seed = 1UL;
+    if (p->seeds) {
+      unsigned ci;
+      for (ci = 0; ci < p->num_channels; ++ci)
+        p->seeds[ci] = 1UL;
+    }
     return (p->q_spec.flags & RESET_ON_CLEAR)?
       soxr_set_io_ratio(p, tmp.io_ratio, 0) : 0;
   }
@@ -662,7 +672,7 @@ static size_t soxr_output_1ch(soxr_t p, unsigned i, soxr_buf_t dest, size_t len,
   src = resampler_output(p->resamplers[i], NULL, &len);
   if (separated)
     p->clips += (p->interleave)(p->io_spec.otype, &dest, &src,
-      len, 1, (p->io_spec.flags & SOXR_NO_DITHER)? 0 : &p->seed);
+      len, 1, (p->io_spec.flags & SOXR_NO_DITHER)? 0 : &p->seeds[i]);
   else p->channel_ptrs[i] = (void /* const */ *)src;
   return len;
 }
