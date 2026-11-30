@@ -535,7 +535,23 @@ STATIC real const * _soxr_output(rate_t * p, real * samples, size_t * n0)
   fifo_t * fifo = &p->stages[p->num_stages].fifo;
   int n = p->flushing? min(-(int)p->samples_out, (int)*n0) : (int)*n0;
   p->samples_out += n = min(n, fifo_occupancy(fifo));
-  return fifo_read(fifo, (int)(*n0 = (size_t)n), samples);
+  real const * result = fifo_read(fifo, (int)(*n0 = (size_t)n), samples);
+  if (p->flushing && n > 0 && samples) {
+    size_t const sizeof_real = sizeof(char) << LOG2_SIZEOF_REAL(p->stages[0].core_flags);
+    int i, all_zero = 1;
+    if (sizeof_real == sizeof(float)) {
+      float const * s = (float const *)samples;
+      for (i = 0; i < n; ++i)
+        if (s[i] != 0) {all_zero = 0; break;}
+    } else {
+      double const * s = (double const *)samples;
+      for (i = 0; i < n; ++i)
+        if (s[i] != 0) {all_zero = 0; break;}
+    }
+    if (all_zero)
+      p->samples_out = 0;
+  }
+  return result;
 }
 
 STATIC void _soxr_flush(rate_t * p)

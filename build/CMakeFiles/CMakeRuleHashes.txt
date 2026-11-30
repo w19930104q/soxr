@@ -1,0 +1,8 @@
+# Hashes of file build rules.
+59d7bc74a4c515c78f338274dcc5a11b CMakeFiles/check
+0d592dba035b861f89f66cdda732196a CMakeFiles/deinstall
+d768b038b6c7063d8fd0f171a9574029 CMakeFiles/distclean
+0c41e4c963da18479d8ae5cca9adb764 tests/CMakeFiles/test-vectors
+c5fd30eac462203165cb403aacfbcc61 tests/ref-192000.s32
+6cab161b115913900874c3a46ce6945f tests/ref-44100.s32
+22bdbdd5f54b5726ce698f680802063f tests/ref-65537.s32

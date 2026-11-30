@@ -1,0 +1,10 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/liiing/feedback/uid56005/build/cmake_install.cmake",
+		"/home/liiing/feedback/uid56005/build/src/cmake_install.cmake",
+		"/home/liiing/feedback/uid56005/build/tests/cmake_install.cmake",
+		"/home/liiing/feedback/uid56005/build/examples/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
