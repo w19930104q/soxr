@@ -769,6 +769,13 @@ soxr_error_t soxr_process(soxr_t p,
       ilen = soxr_i_for_o(p, olen, ilen0);
     else
       ilen = ilen0/*, olen = soxr_o_for_i(p, ilen, olen)*/;
+    if (in && out && ilen < ilen0) {
+      size_t const isize = soxr_datatype_size(p->io_spec.itype) * p->num_channels;
+      size_t const osize = soxr_datatype_size(p->io_spec.otype) * p->num_channels;
+      if ((char const *)in < (char *)out + olen * osize &&
+          (char const *)out < (char const *)in + ilen0 * isize)
+        ilen = ilen0;
+    }
   }
   p->flushing |= ilen == ilen0 && flush_requested;
 

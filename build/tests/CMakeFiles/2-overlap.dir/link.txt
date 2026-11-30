@@ -1,0 +1,1 @@
+/usr/bin/cc  -fopenmp  -Wconversion -Wall -Wextra       -pedantic -Wundef -Wpointer-arith -Wno-long-long        -std=gnu89 -Wnested-externs -Wmissing-prototypes -Wstrict-prototypes -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/2-overlap.dir/link.d "CMakeFiles/2-overlap.dir/2-overlap.c.o" -o 2-overlap  -Wl,-rpath,/home/liiing/feedback/uid56007/build/src ../src/libsoxr.so.0.1.2 -lm
