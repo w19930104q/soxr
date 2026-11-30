@@ -683,10 +683,15 @@ static size_t soxr_output_no_callback(soxr_t p, soxr_buf_t out, size_t len)
     done1 = soxr_output_1ch(p, (unsigned)i, ((soxr_bufs_t)out)[i], len, separated);
     if (!i)
       done = done1;
+    else if (done1 < done)
+      done = done1;
   } else
 #endif
-  for (u = 0; u < p->num_channels; ++u)
-    done = soxr_output_1ch(p, u, ((soxr_bufs_t)out)[u], len, separated);
+  for (u = 0; u < p->num_channels; ++u) {
+    size_t done1 = soxr_output_1ch(p, u, ((soxr_bufs_t)out)[u], len, separated);
+    if (!u || done1 < done)
+      done = done1;
+  }
 
   if (!separated)
     p->clips += (p->interleave)(p->io_spec.otype, &out, (sample_t const * const *)p->channel_ptrs,
@@ -712,8 +717,13 @@ size_t soxr_output(soxr_t p, void * out, size_t len0)
     if (odone0 == len0 || !p->input_fn || p->flushing)
       break;
 
-    osize = soxr_datatype_size(p->io_spec.otype) * p->num_channels;
-    out = (char *)out + osize * odone;
+    osize = soxr_datatype_size(p->io_spec.otype);
+    if (p->io_spec.otype & SOXR_SPLIT) {
+      unsigned u;
+      for (u = 0; u < p->num_channels; ++u)
+        ((char **)out)[u] += osize * odone;
+    } else
+      out = (char *)out + osize * p->num_channels * odone;
     olen -= odone;
     idone = p->input_fn(p->input_fn_state, &in, ilen);
     was_flushing = p->flushing;
@@ -786,12 +796,17 @@ soxr_error_t soxr_process(soxr_t p,
       done = soxr_output_1ch(p, (unsigned)i, ((soxr_bufs_t)out)[i], olen, true);
       if (!i)
         odone = done;
+      else if (done < odone)
+        odone = done;
     } else
 #endif
     for (u = 0; u < p->num_channels; ++u) {
+      size_t done1;
       if (in)
         soxr_input_1ch(p, u, ((soxr_cbufs_t)in)[u], ilen);
-      odone = soxr_output_1ch(p, u, ((soxr_bufs_t)out)[u], olen, true);
+      done1 = soxr_output_1ch(p, u, ((soxr_bufs_t)out)[u], olen, true);
+      if (!u || done1 < odone)
+        odone = done1;
     }
     idone = ilen;
   }
